@@ -1,0 +1,58 @@
+# Sleep and Frequent Mental Distress among U.S. Young Adults (BRFSS 2025)
+
+Code for the paper submitted to **TAIMMA 2027**:
+
+> **Explainable Machine Learning Ranks Sleep as the Leading Modifiable Correlate of Frequent Mental Distress among U.S. Young Adults in BRFSS 2025**
+> Nguyen Thanh Nguyen, Pham Quang Cuong, Nguyen Phuoc Thinh, Thu Le. FPT University, Ho Chi Minh City, Vietnam.
+
+The study uses 59,634 adults aged 18 to 34 from the CDC Behavioral Risk Factor Surveillance System 2025. It compares logistic regression, random forest, XGBoost and LightGBM on 58 predictors, explains the most suitable model (LightGBM) with SHAP, and checks whether the ranking of sleep holds across sensitivity scenarios, other importance methods, repeated splits and a model trained on BRFSS 2024.
+
+The repository holds only code and the paper source. Data, models, tables and figures are all rebuilt by running the steps below.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `A_du_lieu_va_EDA.ipynb` | Part A: read BRFSS 2025, select ages 18 to 34, build the FMD label, encode 58 predictors, descriptive tables and figures |
+| `B_mo_hinh_va_danh_gia.ipynb` | Part B: 80/20 split, preprocessing pipelines, tuning of four models, test-set evaluation, Platt calibration fixed on training data, Holm correction |
+| `C_giai_thich_va_do_vung.ipynb` | Part C: SHAP, sleep profile relative to 8 h, adjusted odds ratios, sensitivity scenarios S1 to S7, permutation importance, repeated splits, 2024 to 2025 check |
+| `src/pipelines.py` | Shared preprocessing and cross-validation helpers |
+| `download_data.py` | Downloads the CDC data files |
+| `requirements.txt` | Python packages |
+| `paper/` | LaTeX source (Springer LNCS) and bibliography |
+| `data/`, `models/`, `figures/` | Empty in the repository, filled when the code runs |
+
+## Reproduce everything
+
+1. Install Python 3.10 or newer, then `pip install -r requirements.txt`.
+2. Download the data (about 1 GB in total): `python download_data.py`. This fills `BRFSS_2025/` and `BRFSS_2024/`.
+3. Run the notebooks in order: `A_du_lieu_va_EDA.ipynb`, then `B_mo_hinh_va_danh_gia.ipynb`, then `C_giai_thich_va_do_vung.ipynb`. Part B tunes four models and takes the longest.
+
+```
+download_data  ->  A  ->  data/clean_features.parquet  ->  B  ->  models/*.joblib  ->  C
+```
+
+## Data
+
+The data are public and come from the CDC:
+
+- BRFSS 2025: https://www.cdc.gov/brfss/annual_data/annual_2025.html (`LLCP2025XPT.zip`)
+- BRFSS 2024, for the temporal check only: https://www.cdc.gov/brfss/annual_data/annual_2024.html (`LLCP2024XPT.zip`)
+
+If the download script is refused by the CDC server, download the two zip files in a browser and place them in `BRFSS_2025/` and `BRFSS_2024/`.
+
+## Main results
+
+| Result | Value |
+|---|---|
+| Test ROC-AUC of LightGBM | 0.823 (95% CI 0.812 to 0.832) |
+| Gain over logistic regression | 0.003 (Holm-adjusted p = 0.048) |
+| Sleep hours, SHAP rank | 4th of 58 predictors, 1st among behaviours |
+| Lowest predicted risk | 8 h of sleep |
+| Trained on 2024, tested on 2025 | ROC-AUC 0.818 (53 predictors shared by both years) |
+
+The associations are cross-sectional and do not show that sleep causes distress.
+
+## Data source
+
+Centers for Disease Control and Prevention. Behavioral Risk Factor Surveillance System Survey Data 2025. Atlanta, Georgia: U.S. Department of Health and Human Services.

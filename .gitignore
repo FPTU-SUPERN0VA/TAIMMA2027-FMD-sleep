@@ -1,0 +1,34 @@
+# Virtual environment (created by setup_venv.bat)
+.venv/
+
+# Everything below is rebuilt by running the code, so it is not stored in the repo
+BRFSS_2025/*
+BRFSS_2024/*
+data/*
+models/*
+figures/*
+paper/figures/*
+!BRFSS_2025/.gitkeep
+!BRFSS_2024/.gitkeep
+!data/.gitkeep
+!models/.gitkeep
+!figures/.gitkeep
+!paper/figures/.gitkeep
+
+# LaTeX build files and the compiled PDF
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.synctex.gz
+paper/*.pdf
+
+# Python, Jupyter and OS clutter
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*.docx
