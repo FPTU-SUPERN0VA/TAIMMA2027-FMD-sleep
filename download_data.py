@@ -1,4 +1,4 @@
-"""Tải dữ liệu BRFSS 2025 (và file 2024 cho phần kiểm chứng theo thời gian) của CDC.
+"""Tải dữ liệu BRFSS 2025 (và file 2024, 2022 cho phần kiểm chứng theo thời gian) của CDC.
 
 Dữ liệu gốc (~800 MB khi giải nén) KHÔNG đưa lên GitHub vì quá nặng.
 Mỗi máy (PC, laptop) chạy file này một lần là có đủ dữ liệu.
@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "BRFSS_2025"
 OUT_2024 = ROOT / "BRFSS_2024"
 URL_2024 = "https://www.cdc.gov/brfss/annual_data/2024/files/LLCP2024XPT.zip"
+OUT_2022 = ROOT / "BRFSS_2022"
+URL_2022 = "https://www.cdc.gov/brfss/annual_data/2022/files/LLCP2022XPT.zip"
 BASE = "https://www.cdc.gov/brfss/annual_data/2025"
 
 FILES = {
@@ -79,6 +81,10 @@ def main() -> None:
     OUT_2024.mkdir(exist_ok=True)
     print("Đang tải BRFSS 2024 (chỉ dùng cho kiểm chứng 2024 -> 2025 ở cuối notebook C) ...")
     download("LLCP2024XPT.zip", URL_2024, OUT_2024)
+
+    OUT_2022.mkdir(exist_ok=True)
+    print("Đang tải BRFSS 2022 (có câu hỏi giấc ngủ, dùng cho kiểm chứng 2022 -> 2025 ở Bước 12 của notebook C) ...")
+    download("LLCP2022XPT.zip", URL_2022, OUT_2022)
 
     size = xpt.stat().st_size / 1e6
     print(f"\nXONG! {xpt.name}: {size:,.0f} MB (mong đợi khoảng 800 MB)")

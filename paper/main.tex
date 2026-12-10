@@ -23,18 +23,18 @@
 \begin{document}
 \pagestyle{empty}
 
-\title{Explainable Machine Learning Ranks Sleep as the Leading Modifiable Correlate of Frequent Mental Distress among U.S.\ Young Adults in BRFSS 2025}
+\title{Explainable Machine Learning Ranks Sleep as the Leading Behavioural Correlate of Frequent Mental Distress among U.S.\ Young Adults in BRFSS 2025}
 \titlerunning{Sleep and Frequent Mental Distress in U.S.\ Young Adults}
 
 \author{Nguyen Thanh Nguyen \and Pham Quang Cuong \and Nguyen Phuoc Thinh \and \mbox{Thu Le}}
 \authorrunning{N. T. Nguyen et al.}
-\institute{FPT University, Lot E2a-7, D1 Street, Saigon Hi-tech Park, Tang Nhon Phu Ward, Ho Chi Minh City, Vietnam\\
+\institute{PKTmode LAB, FPT University HCM City, Vietnam\\
 \email{nguyenthanhnguyen181103@gmail.com, phamquangcuong12@gmail.com, pthinh.tsr@proton.me, thulvm@fpt.edu.vn}}
 
 \maketitle
 
 \begin{abstract}
-Frequent mental distress (FMD) among U.S.\ young adults has risen sharply, yet the weight of everyday behaviours such as sleep, vaping and diet is rarely compared with health and socioeconomic factors in a single model. Using the 2025 Behavioral Risk Factor Surveillance System, we studied \num{59634} adults aged 18 to 34, of whom one in five reported FMD, and trained logistic regression, random forest, XGBoost and LightGBM on 58 predictors with a calibration step fixed on the training data. The models reached almost the same accuracy on a held-out test set, with a ROC-AUC near 0.82 and a gain of LightGBM over logistic regression of only 0.003. SHAP analysis of LightGBM ranked sleep hours fourth among all predictors and first among behaviours, with predicted risk lowest at 8 hours and rising with each hour of shorter sleep, a gradient that adjusted odds ratios confirmed. Sleep stayed the leading behavioural factor in seven sensitivity analyses, in permutation importance and across 20 repeated data splits. Explainable machine learning thus adds little accuracy here, but it gives a stable ranking in which sleep is the leading behavioural correlate of FMD in young adults.
+Frequent mental distress (FMD) among U.S.\ young adults has risen sharply, yet the weight of everyday behaviours such as sleep, vaping and diet is rarely compared with health and socioeconomic factors in a single model. Using the 2025 Behavioral Risk Factor Surveillance System, we studied U.S.\ adults aged 18 to 34, of whom one in five reported FMD, and trained four models with a calibration step fixed on the training data. The models reached almost the same accuracy on a held-out test set, with a ROC-AUC near 0.82 and a gain of LightGBM over logistic regression of only 0.003. SHAP analysis of LightGBM placed sleep hours among the five most important predictors and first among behaviours, with predicted risk lowest at 8 hours and rising with each hour of shorter sleep, a gradient that adjusted odds ratios confirmed. Sleep stayed the leading behavioural factor across four models, seven sensitivity scenarios, survey-design resampling and a model trained on BRFSS 2022. Explainable machine learning thus adds little accuracy here, and the ranking it produced was stable across the checks that include sleep, with sleep as the leading behavioural correlate of FMD in young adults.
 
 \keywords{Frequent mental distress, Young adults, Sleep duration, Explainable machine learning, SHAP, BRFSS}
 \end{abstract}
@@ -43,11 +43,11 @@ Frequent mental distress (FMD) among U.S.\ young adults has risen sharply, yet t
 \section{Introduction}
 %=====================================================================
 
-Frequent mental distress (FMD) is a surveillance measure of sustained poor mental health that the CDC derives from the number of mentally unhealthy days a person reports for the past month~\cite{moriarty2003}. Because it is measured in a population survey rather than in clinics, it also captures distress in people who have never been diagnosed or treated. Among U.S.\ adults aged 18 to 34, the prevalence of FMD more than doubled between 1993 and 2019 in both men and women, and about half of that rise occurred after 2016~\cite{gagne2021}. Young adults are therefore a priority group for prevention, since the rise is recent and affects people at the start of their working and family lives. Everyday behaviours such as sleep, vaping and diet are attractive targets because a few survey questions can measure them and because they can change without specialist care, and more than a third of U.S.\ adults already sleep less than the recommended seven hours~\cite{liu2016}.
+Frequent mental distress (FMD) is a surveillance measure of sustained poor mental health that the CDC derives from the number of mentally unhealthy days a person reports for the past month~\cite{moriarty2003}. Measured in a population survey, it also captures distress in people never diagnosed or treated. Among U.S.\ adults aged 18 to 34, the prevalence of FMD more than doubled between 1993 and 2019 in both men and women, and about half of that rise occurred after 2016~\cite{gagne2021}. Young adults are therefore a priority group for prevention, since the rise is recent and affects people at the start of their working and family lives. Everyday behaviours such as sleep, vaping and diet are attractive targets because a few survey questions can measure them and because they can change without specialist care.
 
-Short and long sleep, e-cigarette use and fried-food intake have each been linked to poorer mental health~\cite{liu2018,obisesan2019,wang2023,zhai2015}. Most of this evidence comes from models that examine one exposure at a time. Such models cannot tell whether sleep matters more than vaping or diet once chronic disease, income and access to care are also taken into account. Machine learning (ML) combined with Shapley additive explanations (SHAP) can rank many correlated predictors within one model~\cite{lundberg2017,lundberg2020}. On population surveys, however, ML rarely outperforms logistic regression (LR)~\cite{christodoulou2019,muhammad2026}, and its rankings can be dominated by predictors that lie close to the outcome, such as a prior depression diagnosis.
+Short and long sleep, e-cigarette use and fried-food intake have each been linked to poorer mental health~\cite{liu2018,obisesan2019,wang2023,zhai2015}. Most of this evidence comes from models of one exposure at a time, which cannot tell whether sleep matters more than vaping or diet once chronic disease, income and access to care are taken into account. Machine learning (ML) combined with Shapley additive explanations (SHAP) can rank many correlated predictors within one model~\cite{lundberg2017,lundberg2020}. In clinical prediction and in a Tennessee BRFSS study, however, ML did not outperform logistic regression (LR)~\cite{christodoulou2019,muhammad2026}. Rankings from such models can also be led by predictors that lie close to the outcome, such as a prior depression diagnosis, as our own results show in Section~\ref{sec:shap}.
 
-In this study we use the 2025 Behavioral Risk Factor Surveillance System (BRFSS) to examine how FMD among adults aged 18 to 34 relates to sleep, lifestyle and diet. We also test whether ML identifies the people affected better than LR, and we determine which behavioural factors contribute most to the predicted risk once health and socioeconomic factors are in the same model. The analysis compares four models with a calibration step fixed in advance and with paired bootstrap tests, and it explains the most suitable model with SHAP. The resulting ranking is then checked against adjusted odds ratios, permutation importance, the removal of whole groups of predictors, survey weighting, models for each sex and repeated data splits. The contributions that follow from this design are listed in Table~\ref{tab:contrib} together with the evidence for each.
+In this study we use the 2025 Behavioral Risk Factor Surveillance System (BRFSS) to examine how FMD among adults aged 18 to 34 relates to sleep, lifestyle and diet, whether ML identifies the people affected better than LR, and which behaviours contribute most to the predicted risk once health and socioeconomic factors are in the same model. Comparing four models with a calibration step fixed in advance answers the accuracy question, and SHAP of the most suitable model gives the joint ranking. Rather than relying on one view of the data, we read the role of sleep from four quantitative views, namely SHAP attributions, adjusted odds ratios, permutation importance and the removal of whole groups of predictors, and from a survey-design view given by weighting and by resampling of sampling units and states. We regard a finding as supported only where these views agree, and we report where they do not. The contributions that follow from this design are listed in Table~\ref{tab:contrib} together with the evidence for each.
 
 \begin{table}[!htb]
 \centering
@@ -61,45 +61,45 @@ No. & Contribution & Evidence \\
 \midrule
 1 & Joint ranking of all domains & Sleep 4th overall, 1st behaviour (Fig.~\ref{fig:shap}) \\
 2 & ML versus LR & AUC gain of only 0.003 (Fig.~\ref{fig:perf}) \\
-3 & Stable sleep rank & 1st behaviour in every check (Table~\ref{tab:sens}) \\
+3 & Stable sleep rank & 1st in all 15 checks with sleep (Table~\ref{tab:sens}) \\
 4 & Adjusted sleep profile & Lowest risk at 8\,h (Fig.~\ref{fig:shapsleep}, Table~\ref{tab:sleep}) \\
 5 & Reproducible pipeline & Public data and code \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The first contribution places behaviours next to chronic disease, income and access to care in one ranking. The second answers the practical question of whether a more complex model is worth its cost on survey data, and the answer is that it adds very little. The third and fourth contributions concern how far the ranking can be trusted, because a ranking that changes with one coding choice or one random split would not support any priority. The fourth contribution separates the short-sleep and long-sleep parts of the familiar U-shaped association. The fifth contribution makes the analysis repeatable on later BRFSS releases, since every step runs from the public data file.
+Placing behaviours next to chronic disease, income and access to care in one ranking is the first contribution. Whether a more complex model is worth its cost on survey data is the second question, and the answer is that it adds very little. The third contribution concerns how far the ranking can be trusted, because a ranking that changes with one coding choice or one random split would not support any priority. The fourth contribution separates the short-sleep and long-sleep parts of the familiar U-shaped association. Finally, every step runs from the public data file, so the analysis can be repeated on later BRFSS releases.
 
 %=====================================================================
 \section{Related Work}\label{sec:related}
 %=====================================================================
 
-Our study relates first to work on sleep and other behaviours, which shows that more than a third of U.S.\ adults sleep less than seven hours~\cite{liu2016}. In BRFSS, both short and long sleep are associated with FMD in older adults~\cite{liu2013} and with poorer health-related quality of life~\cite{liu2018}. Prospective cohorts link both short and long sleep to later depression, which places the sleep measure before the onset of the outcome~\cite{zhai2015}. E-cigarette use~\cite{obisesan2019} and fried-food intake~\cite{wang2023} have likewise been associated with depression or anxiety in large population samples. Each of these studies estimates one association at a time, whereas we rank the behaviours against each other and against health and socioeconomic factors.
+More than a third of U.S.\ adults sleep less than seven hours~\cite{liu2016}. In BRFSS, both short and long sleep are associated with FMD in older adults~\cite{liu2013} and with poorer health-related quality of life~\cite{liu2018}, and prospective cohorts link both extremes of sleep to later depression~\cite{zhai2015}. E-cigarette use~\cite{obisesan2019} and fried-food intake~\cite{wang2023} have likewise been associated with depression or anxiety. Each of these studies estimates one association at a time, whereas we rank the behaviours against each other and against health and socioeconomic factors. The ranking question is what calls for a model that handles many correlated predictors at once.
 
-A second line of work compares ML with LR on clinical and survey data, where the more flexible models are often expected to perform better. A systematic review found no average benefit of ML among studies at low risk of bias and noted that most studies did not report calibration~\cite{christodoulou2019}. Survey-based studies point the same way, since regularised LR matched random forests for self-rated health~\cite{clark2021}. In Tennessee BRFSS data, XGBoost, LR and gradient boosting reached almost the same external AUROC for a depression diagnosis~\cite{muhammad2026}. We follow this line and add calibration curves and a paired test of the difference between models with a correction for multiple comparisons.
+ML and LR have been compared on clinical and survey data, where the more flexible models are often expected to perform better. A systematic review found no average benefit of ML among studies at low risk of bias and noted that most did not report calibration~\cite{christodoulou2019}. In Tennessee BRFSS data, XGBoost, LR and gradient boosting reached almost the same external AUROC for depression~\cite{muhammad2026}. We follow this line and add calibration and a paired test of the difference between models. SHAP attributes each prediction additively to the features~\cite{lundberg2017}, and TreeExplainer computes these values exactly for tree models~\cite{lundberg2020}.
 
-A third line of work concerns explanations, in which SHAP attributes each prediction additively to the features~\cite{lundberg2017} and TreeExplainer computes these values exactly for tree models~\cite{lundberg2020}. SHAP has been applied to BRFSS for depression~\cite{muhammad2026} and for health status in coronary disease~\cite{li2025}. The closest study to ours modelled FMD in BRFSS 2014 to 2023, but it focused on the predictive weight of LGBT identity across all ages~\cite{kuroki2025}. Among young people, an XGBoost study of 16,946 U.S.\ high school students found sleep duration informative for suicidal behaviours~\cite{ding2026}, and a study of 659 Turkish university students found sleep quality and chronotype to be the strongest predictors of mental distress~\cite{ozkul2026}. These studies differ from ours in outcome, age range, sample size or the checks they report, and the main differences are set out in Table~\ref{tab:related}.
+SHAP has been applied to BRFSS for depression and coronary disease~\cite{li2025,muhammad2026}. The closest study to ours modelled FMD in BRFSS 2014 to 2023, but it focused on the changing predictive weight of LGBT identity~\cite{kuroki2025}. Among young people, an XGBoost study of U.S.\ high school students found sleep informative for suicidal behaviours~\cite{ding2026}, and a study of university students in T\"urkiye found sleep quality and chronotype to be the strongest predictors of distress~\cite{ozkul2026}. These studies differ from ours in outcome, age range, sample size or the checks they report. The main differences are set out in Table~\ref{tab:related}.
 
 \begin{table}[!htb]
 \centering
 \caption{The closest studies are compared with this one, where NR means not reported in the abstract and $^\dagger$ marks cells based on the abstract only.}
 \label{tab:related}
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.5pt}
 \scriptsize
-\begin{tabular}{cL{2.4cm}L{1.3cm}lllc}
+\begin{tabular}{cL{1.9cm}L{1.4cm}L{2.3cm}L{2.0cm}ccc}
 \toprule
-No. & Study & Outcome & Data, $n$, ages & SHAP & \shortstack[l]{Drops\\proximal} & vs LR \\
+No. & Study & Outcome & Data, $n$, ages & Methods & SHAP & \shortstack{Removes\\proximal\\predictors} & vs LR \\
 \midrule
-1 & Kuroki~\cite{kuroki2025}$^\dagger$ & FMD & BRFSS 2014 to 2023, all ages & NR & NR & Yes \\
-2 & Muhammad et al.~\cite{muhammad2026} & Depression & BRFSS Tennessee 2023, adults & Yes & No & Yes \\
-3 & Ding and Lei~\cite{ding2026}$^\dagger$ & Suicidal behaviour & YRBS 2021, \num{16946}, 14 to 18 & Yes & No & NR \\
-4 & \"Ozkul Erdo\u{g}an et al.~\cite{ozkul2026}$^\dagger$ & Distress & Students, 659, 18 to 30 & Yes & No & NR \\
-5 & This study & FMD & BRFSS 2025, \num{59634}, 18 to 34 & Yes & Yes & Yes \\
+1 & Kuroki~\cite{kuroki2025}$^\dagger$ & FMD & BRFSS 2014 to 2023, NR & RF, gradient boosting, LR & NR & NR & Yes \\
+2 & Muhammad et al.~\cite{muhammad2026} & Depression & BRFSS Tennessee 2023, \num{5596}, adults & Eight algorithms incl.\ XGBoost, RF, LR & Yes & No & Yes \\
+3 & Ding and Lei~\cite{ding2026}$^\dagger$ & Suicidal behaviour & YRBS 2021, \num{16946}, 14 to 18 & XGBoost & Yes & No & NR \\
+4 & \"Ozkul Erdo\u{g}an et al.~\cite{ozkul2026}$^\dagger$ & Distress & Students in T\"urkiye, 659, 18 to 30 & XGBoost, regression & Yes & No & NR \\
+5 & Nguyen et al. & FMD & BRFSS 2025, \num{59634}, 18 to 34 & LR, RF, XGBoost, LightGBM & Yes & Yes & Yes \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-None of the four studies combines FMD, the 18 to 34 age range and the newest BRFSS release. Two of them used samples of school or university students, which limits how far their rankings carry to young adults in general. The two BRFSS studies compared ML with LR, as we do, but neither reported removing predictors that sit close to the outcome. Only one of the four restricted the analysis to young people with a national sample, and its outcome was suicidal behaviour rather than distress. Our study fills this gap by ranking behaviours for FMD in a national sample of young adults and by testing whether the ranking survives the removal of proximal predictors and whole health domains.
+None of the four studies combines FMD, the 18 to 34 age range and the newest BRFSS release. Two used school or university students, which limits how far their rankings carry to young adults in general. The two BRFSS studies compared ML with LR, as we do, but neither abstract mentions removing predictors that sit close to the outcome. Only one of the four restricted the analysis to young people with a national sample, and its outcome was suicidal behaviour rather than distress. Our study fills this gap by ranking behaviours for FMD in a national sample of young adults and by testing whether the ranking survives the removal of proximal predictors and whole health domains.
 
 %=====================================================================
 \section{Data and Methods}\label{sec:methods}
@@ -108,98 +108,106 @@ None of the four studies combines FMD, the 18 to 34 age range and the newest BRF
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1_pipeline.png}
-\caption{The study is organised in four tiers, in which the data tier prepares the sample and predictors, the model tier trains four models and tests them once, the explanation tier describes the most suitable model, and the check tier tests whether its ranking holds.}
+\caption{The study is organised in four tiers, in which the data tier prepares the sample and predictors, the model tier trains and calibrates four models and scores the test set once, the explanation tier describes LightGBM and compares the models, and the check tier tests whether the ranking holds.}
 \label{fig:pipeline}
 \end{figure}
 
 \subsection{Data and Predictors}
-BRFSS is an annual telephone survey of non-institutionalised U.S.\ adults that the CDC runs with state health departments, and its 2025 public file holds 356,158 respondents and 283 variables~\cite{cdc2025brfss}. We use BRFSS because it is the largest public annual survey of U.S.\ adults that collects sleep, lifestyle, diet, health and socioeconomic items in one questionnaire. Of the 356,158 respondents, 60,564 were aged 18 to 34, and 59,634 of them answered the mental-health question and form the analytic sample. The 930 people who were excluded were somewhat more often male (56.0\% against 53.9\%), more often lived in the South (30.5\% against 24.6\%) and less often held a college degree (18.7\% against 34.1\%), so the sample slightly under-represents less educated young adults. The data are public and de-identified, and no ethics approval was needed for this secondary analysis. FMD is taken from the CDC variable \texttt{\_MENT14D}, which codes 14 or more mentally unhealthy days in the past 30 as 1. The analysis follows the four-stage pipeline in Fig.~\ref{fig:pipeline} and is reported following TRIPOD+AI where it applies~\cite{collins2024}.
+BRFSS is an annual telephone survey of non-institutionalised U.S.\ adults that the CDC runs with state health departments, and its 2025 public XPT file holds 356,158 respondents and 283 variables~\cite{cdc2025brfss}. Of the 356,158 respondents, 60,564 were aged 18 to 34, and 59,634 of them answered the mental-health question and form the analytic sample. The 930 people who were excluded, 1.5\% of the 60,564 eligible, were somewhat more often male (56.0\% against 53.9\%), more often lived in the South (30.5\% against 24.6\%) and less often held a college degree (18.7\% against 34.1\%), so the sample under-represents less educated young adults by a small margin. The data are public and de-identified, and no ethics approval was needed for this secondary analysis. FMD is taken from the CDC variable \texttt{\_MENT14D}, which we recode so that 14 or more mentally unhealthy days in the past 30 is 1 and fewer is 0. The analysis follows the four tiers in Fig.~\ref{fig:pipeline}. We report it following TRIPOD+AI where it applies~\cite{collins2024}.
 
-We use 58 predictors from the core questionnaire, grouped into seven domains: demographics (12), socioeconomic status (10), healthcare access (5), health status and chronic conditions (13, including ever-diagnosed depression), functional difficulty (6, including difficulty concentrating), lifestyle (9) and diet (3). The nine lifestyle predictors are sleep hours, current smoking, former smoking, e-cigarette use, smokeless tobacco, drinks per week, binge drinking, physical activity and body mass index (BMI), and the three diet predictors are the daily frequency of fruit, vegetables and fried potatoes. We call the lifestyle and diet domains the behavioural or modifiable factors, because a person can change each of them directly, and we include BMI and physical activity in this group. Income, employment and the inability to pay for a doctor are kept in the socioeconomic and healthcare domains, since they are circumstances rather than individual behaviours. Items that encode the outcome (\texttt{MENTHLTH} and \texttt{POORHLTH}), redundant recodes and optional state modules are excluded. Of the 58 predictors, 55 have some missing values, at most 20.8\%, and 53.8\% of respondents have complete data.
+We use 58 predictors from the core questionnaire, grouped into seven domains: demographics (12), socioeconomic status (10), healthcare access (5), health status and chronic conditions (13, including ever-diagnosed depression), functional difficulty (6, including difficulty concentrating), lifestyle (9) and diet (3). Lifestyle covers sleep hours, current and former smoking, e-cigarettes, smokeless tobacco, drinks per week, binge drinking, physical activity and body mass index (BMI), and diet the daily frequency of fruit, vegetables and fried potatoes. We call the lifestyle and diet domains the behavioural factors. A person can change most of them directly, and we keep BMI in the lifestyle domain although it results from behaviour rather than being one. Items that encode the outcome (\texttt{MENTHLTH} and \texttt{POORHLTH}), redundant recodes and optional state modules are excluded. Of the 58 predictors, 55 have some missing values, at most 20.8\%, and 53.8\% of respondents have complete data.
 
 \subsection{Models and Evaluation}
-A stratified 80/20 split gives 47,707 training and 11,927 test respondents, with 20.1\% FMD in each. For LR and random forest (RF), imputation (median or most frequent value, with missing indicators) and scaling are fitted inside scikit-learn pipelines~\cite{pedregosa2011}, so that no test information reaches training. XGBoost~\cite{chen2016} and LightGBM~\cite{ke2017} handle missing values natively, so their SHAP values refer directly to the 58 original predictors. All four models use class weights for the 1:4 imbalance and are tuned by stratified 5-fold cross-validation (CV) on ROC-AUC, with the search spaces and selected values given in Table~\ref{tab:hyper}. The classification threshold and the probability calibration are both fixed on out-of-fold training predictions before the test set is used, the threshold by Youden's index~\cite{youden1950} and the calibration by Platt scaling~\cite{platt1999}. Each tuned model is then applied once to the test set, and we report the Brier score before and after calibration, together with calibration curves, the calibration slope and calibration-in-the-large. Confidence intervals come from 1,000 bootstrap resamples of the test set, and each ensemble is compared with LR by a paired bootstrap of the ROC-AUC difference with a Holm correction over the three comparisons.
+A stratified 80/20 split gives 47,707 training and 11,927 test respondents, with 20.1\% FMD in each. For LR and random forest (RF), imputation (median or most frequent value, with missing indicators) and scaling are fitted inside scikit-learn pipelines~\cite{pedregosa2011}, while XGBoost~\cite{chen2016} and LightGBM~\cite{ke2017} handle missing values natively. All four models use class weights for the 1:4 imbalance and are tuned by stratified 5-fold cross-validation (CV) on ROC-AUC, with a grid of eight $C$ values for LR, 12 random draws for RF and 25 for each boosting model, and the selected values are given in Table~\ref{tab:hyper}. The classification threshold and the probability calibration are both fixed on out-of-fold training predictions before the test set is used, the threshold by Youden's index~\cite{youden1950} and the calibration by Platt scaling~\cite{platt1999}. Each tuned model is then applied once to the test set, with the Brier score, calibration curves, calibration slope and calibration-in-the-large reported before and after calibration. Confidence intervals come from 1,000 bootstrap resamples of the test set, and each ensemble is compared with LR by a paired bootstrap of the ROC-AUC difference with a Holm correction over the three comparisons.
 
 \begin{table}[!htb]
 \centering
-\caption{Hyperparameters were searched by 5-fold CV on the training set with ROC-AUC, and the selected values are given beside each search space.}
+\caption{The selected hyperparameters of each model are given with their mean ROC-AUC (SD over folds) in 5-fold CV on the training set.}
 \label{tab:hyper}
 \setlength{\tabcolsep}{3pt}
 \scriptsize
-\begin{tabular}{clL{5.4cm}L{4.2cm}}
+\begin{tabular}{clL{6.6cm}c}
 \toprule
-No. & Model & Search space & Selected \\
+No. & Model & Selected values & CV ROC-AUC \\
 \midrule
-1 & LR & $C$ from 0.001 to 3 (grid of 8), L2 penalty & $C=0.03$ \\
-2 & RF & 300 trees, depth 8, 12, 16 or none, minimum leaf 5, 10, 20 or 50, maximum features $\sqrt{p}$, 0.2 or 0.33, 12 random draws & depth 16, minimum leaf 10, $\sqrt{p}$ features \\
-3 & XGBoost & 200 to 900 trees, learning rate 0.01 to 0.15, depth 2 to 6, minimum child weight 1 to 19, subsample 0.6 to 1, column sample 0.4 to 1, $\lambda$ 0.5 to 20, 25 draws & 389 trees, rate 0.041, depth 3, child weight 16, subsample 0.85, columns 0.41, $\lambda$ 0.70 \\
-4 & LightGBM & 200 to 900 trees, learning rate 0.01 to 0.15, 8 to 63 leaves, minimum child samples 20 to 199, subsample 0.6 to 1, column sample 0.4 to 1, $\lambda$ 0.5 to 20, 25 draws & 602 trees, rate 0.025, 9 leaves, child samples 148, subsample 0.78, columns 0.42, $\lambda$ 3.54 \\
+1 & LR & L2 penalty, $C=0.03$ & 0.817 (0.003) \\
+2 & RF & 300 trees, depth 16, minimum leaf 10, $\sqrt{p}$ features & 0.820 (0.004) \\
+3 & XGBoost & 389 trees, rate 0.041, depth 3, child weight 16, subsample 0.85, columns 0.41, $\lambda$ 0.70 & 0.822 (0.003) \\
+4 & LightGBM & 602 trees, rate 0.025, 9 leaves, child samples 148, subsample 0.78, columns 0.42, $\lambda$ 3.54 & 0.823 (0.003) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Explanation and Robustness Checks}
-SHAP values of the most suitable model are computed with TreeExplainer~\cite{lundberg2020} on the test set. Importance is expressed as each predictor's share of the total mean absolute SHAP value, summed by domain and also divided by the number of predictors in the domain, since a domain with more predictors collects more importance. The effect of sleep is summarised as the mean SHAP value in each sleep category relative to 8\,h, and it is compared with crude and adjusted odds ratios from an LR that includes all 58 predictors, as well as with a cubic spline for sleep hours. Permutation importance on the test set and the loss of ROC-AUC when sleep, e-cigarette use or a whole domain is removed give two checks that do not rely on SHAP. We refit LightGBM in seven scenarios: without depression diagnosis (S1), also without difficulty concentrating (S2), with survey weights (S3), for men (S4), for women (S5), without the health status and functional domains (S6), and with demographic, socioeconomic and behavioural predictors only (S7). To check transport over time, we train LightGBM on BRFSS 2024 and test it on all of BRFSS 2025 with the 53 predictors available in both years, because the 2024 file has no sleep or hypertension item and the diet items are asked only in alternate years. We also repeat the 80/20 split 20 times with the selected hyperparameters, and we refit LightGBM with sleep coded in five ordered groups to check that its rank is not an artefact of a continuous predictor with many split points.
+In the search, the four tuned models ended within 0.006 of each other in cross-validated ROC-AUC, from 0.817 for LR to 0.823 for LightGBM. The SD over folds, about 0.003, is half of that range, so the order of the three ensembles is not firm, although LightGBM came first. Both boosted models settled on shallow trees, with depth 3 for XGBoost and 9 leaves for LightGBM, and on sampling fewer than half of the columns for each tree. Such settings build the prediction from many small steps, which suits a large survey in which each predictor is weak on its own. The strong LR penalty ($C=0.03$) likewise keeps the many coefficients stable.
 
-Descriptive prevalence is unweighted with Wilson 95\% CIs, while the characteristics table uses survey-weighted percentages. Crude odds ratios (ORs) come from univariable LR fitted to the full analytic sample, one predictor at a time. The bootstrap and Wilson intervals treat respondents as independent and therefore do not account for the strata and clusters of the BRFSS design. All analyses were run in Python 3.13 with scikit-learn 1.9.1, XGBoost 3.4.1, LightGBM 4.7.0, SHAP 0.54.1 and statsmodels. The code, which is listed under Data and Code Availability, reproduces every table and figure from the public data file.
+\subsection{Explanation and Robustness Checks}
+LightGBM is taken as the model to explain because it had the highest cross-validated ROC-AUC (Table~\ref{tab:hyper}), and its SHAP values are computed with TreeExplainer~\cite{lundberg2020} on the test set. Importance is each predictor's share of the total mean absolute SHAP value, summed by domain and divided by the number of predictors in each domain, and the effect of sleep is the mean SHAP value in each sleep category relative to 8\,h. This effect is compared with crude and adjusted odds ratios from an LR with all 58 predictors, in which missing covariates are imputed by the median or most frequent value plus a missing indicator, with the same LR built up one domain at a time and with a cubic spline for sleep hours. To check that the ranking is specific neither to LightGBM nor to SHAP, we compute SHAP for the other three models, rank predictors by permutation importance and by standardised LR coefficients, measure the loss of ROC-AUC when sleep or a domain is removed, and score smoking, alcohol and diet as groups. We refit LightGBM in the seven scenarios of Table~\ref{tab:sens}, in two age groups, among respondents never diagnosed with depression, with FMD at 7 or more days, with unhealthy days as a count and over 20 repeated 80/20 splits. For transport over time we train on BRFSS 2024, which lacks sleep and hypertension (53 shared predictors), and on BRFSS 2022, which asks about sleep but not about hypertension or diet (54), and test on all \num{59634} young adults of 2025.
+
+Descriptive prevalence is unweighted with Wilson 95\% CIs, while Table~\ref{tab:sample} uses survey-weighted percentages and SMDs. These weighted figures describe U.S.\ young adults, whereas the models are fitted without weights except in scenario S3. The main bootstrap and Wilson intervals treat respondents as independent, so we repeat the model comparison with resampling of primary sampling units within strata and of whole states. All analyses were run in Python 3.13 with scikit-learn 1.9.1, XGBoost 3.4.1, LightGBM 4.7.0, SHAP 0.54.1 and statsmodels. The code, listed under Data and Code Availability, reproduces every table and figure from the public data file.
 
 %=====================================================================
 \section{Results}\label{sec:results}
 %=====================================================================
 
 \subsection{Sample and Crude Associations}
-Of the \num{59634} young adults, \num{11989} (20.1\%, weighted 20.6\%) reported FMD, which is about one in five. Compared with the others, they more often had a depression diagnosis, difficulty concentrating and an inability to pay for a doctor (Table~\ref{tab:sample}). Among behaviours, the largest differences were in short sleep, reported by 49.1\% of those with FMD against 28.1\% of the others, and in e-cigarette use. Long sleep of 9\,h or more was almost equally common in the two groups, while unemployment and low household income were somewhat more common among those with FMD. FMD prevalence followed a U-shape over sleep hours, with its lowest point at 8\,h in both sexes and about half of respondents affected at 4\,h or less (Fig.~\ref{fig:sleep}). Body mass index and physically unhealthy days were also higher in the FMD group, whereas binge drinking and physical activity differed little between the groups. In crude terms, short sleep (OR 2.43) and e-cigarette use (OR 2.35) were the strongest behavioural correlates of FMD, although health factors such as depression diagnosis (OR 6.19) had larger odds ratios.
+Of the \num{59634} young adults, \num{11989} (20.1\%, weighted 20.6\%) reported FMD, which is about one in five. Compared with the others, they more often had a depression diagnosis, difficulty concentrating and an inability to pay for a doctor (Table~\ref{tab:sample}). Among behaviours, the largest differences were in short sleep, reported by 49.1\% of those with FMD against 28.1\% of the others, and in e-cigarette use. Unemployment and low household income were somewhat more common among those with FMD. Body mass index and physically unhealthy days were also higher in the FMD group, whereas binge drinking (SMD 0.11) and physical activity (0.07) differed little between the groups.
 
 \begin{table}[!htb]
 \centering
-\caption{Characteristics of adults aged 18 to 34 in BRFSS 2025 are given by FMD status as $n$ (weighted \%), mean (SD) or median [IQR], and SMD is the weighted standardised mean difference between the two groups.}
+\caption{Characteristics of the \num{59634} adults aged 18 to 34 in BRFSS 2025 are given by FMD status as $n$ (weighted \%), weighted mean (SD) or median [IQR]. SMD is the standardised mean difference computed from the weighted proportions or weighted means, and the crude OR comes from an unweighted univariable LR among those who answered the item.}
 \label{tab:sample}
-\setlength{\tabcolsep}{1.8pt}
+\setlength{\tabcolsep}{1.4pt}
 \scriptsize
-\begin{tabular}{clrrrc}
+\begin{tabular}{clrrcc}
 \toprule
-No. & Characteristic & Overall & FMD & No FMD & SMD \\
- & & $n=\num{59634}$ & $n=\num{11989}$ & $n=\num{47645}$ & \\
+No. & Characteristic & FMD & No FMD & SMD & Crude OR (95\% CI) \\
+ & & $n=\num{11989}$ & $n=\num{47645}$ & & \\
 \midrule
-1 & Female & \num{27485} (49.1) & \num{6583} (58.0) & \num{20902} (46.8) & 0.23 \\
-2 & College graduate & \num{20344} (26.3) & \num{3234} (19.4) & \num{17110} (28.1) & 0.21 \\
-3 & Unemployed & \num{4838} (8.8) & \num{1302} (12.5) & \num{3536} (7.8) & 0.16 \\
-4 & Household income below \$35k & \num{12002} (25.6) & \num{3094} (32.3) & \num{8908} (23.9) & 0.19 \\
-5 & Could not afford doctor & \num{10293} (17.8) & \num{3928} (34.4) & \num{6365} (13.5) & 0.51 \\
-6 & Ever diagnosed depression & \num{15564} (25.5) & \num{6878} (57.1) & \num{8686} (17.4) & 0.90 \\
-7 & Difficulty concentrating & \num{9712} (17.3) & \num{4832} (42.0) & \num{4880} (10.9) & 0.75 \\
-8 & Current e-cigarette use & \num{8437} (15.0) & \num{2861} (24.9) & \num{5576} (12.3) & 0.33 \\
-9 & Current cigarette smoking & \num{4110} (7.1) & \num{1357} (11.4) & \num{2753} (6.0) & 0.19 \\
-10 & Binge drinking & \num{11931} (20.7) & \num{2697} (24.2) & \num{9234} (19.8) & 0.11 \\
-11 & Any physical activity & \num{49983} (83.6) & \num{9761} (81.6) & \num{40222} (84.1) & 0.07 \\
-12 & Short sleep (6\,h or less) & \num{17444} (32.5) & \num{5351} (49.1) & \num{12093} (28.1) & 0.44 \\
-13 & Long sleep (9\,h or more) & \num{4211} (8.2) & \num{871} (8.7) & \num{3340} (8.1) & 0.02 \\
-14 & Sleep hours, mean (SD) & 7.0 (1.5) & 6.6 (1.7) & 7.2 (1.4) & 0.34 \\
-15 & Physically unhealthy days & 0 [0 to 3] & 2 [0 to 10] & 0 [0 to 2] & 0.61 \\
-16 & Body mass index & 25.9 [22.8 to 30.7] & 26.9 [23.0 to 32.5] & 25.8 [22.8 to 30.2] & 0.20 \\
+1 & Female & \num{6583} (58.0) & \num{20902} (46.8) & 0.23 & 1.56 (1.50 to 1.62) \\
+2 & College graduate & \num{3234} (19.4) & \num{17110} (28.1) & 0.21 & 0.66 (0.63 to 0.69) \\
+3 & Unemployed & \num{1302} (12.5) & \num{3536} (7.8) & 0.16 & 1.51 (1.41 to 1.61) \\
+4 & Household income below \$35k & \num{3094} (32.3) & \num{8908} (23.9) & 0.19 & 1.54 (1.47 to 1.62) \\
+5 & Could not afford doctor & \num{3928} (34.4) & \num{6365} (13.5) & 0.51 & 3.17 (3.03 to 3.32) \\
+6 & Ever diagnosed depression & \num{6878} (57.1) & \num{8686} (17.4) & 0.90 & 6.19 (5.93 to 6.46) \\
+7 & Difficulty concentrating & \num{4832} (42.0) & \num{4880} (10.9) & 0.75 & 6.04 (5.76 to 6.33) \\
+8 & Current e-cigarette use & \num{2861} (24.9) & \num{5576} (12.3) & 0.33 & 2.35 (2.23 to 2.47) \\
+9 & Current cigarette smoking & \num{1357} (11.4) & \num{2753} (6.0) & 0.19 & 2.06 (1.92 to 2.20) \\
+10 & Binge drinking & \num{2697} (24.2) & \num{9234} (19.8) & 0.11 & 1.19 (1.14 to 1.25) \\
+11 & Any physical activity & \num{9761} (81.6) & \num{40222} (84.1) & 0.07 & 0.81 (0.77 to 0.85) \\
+12 & Short sleep (6\,h or less) & \num{5351} (49.1) & \num{12093} (28.1) & 0.44 & 2.43 (2.33 to 2.54) \\
+13 & Long sleep (9\,h or more) & 871 (8.7) & \num{3340} (8.1) & 0.02 & 1.03 (0.95 to 1.11) \\
+14 & Sleep hours, mean (SD) & 6.6 (1.7) & 7.2 (1.4) & 0.34 & \\
+15 & Physically unhealthy days & 2 [0 to 10] & 0 [0 to 2] & 0.61 & \\
+16 & Body mass index & 26.9 [23.0 to 32.5] & 25.8 [22.8 to 30.2] & 0.20 & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+In crude terms, short sleep (OR 2.43) and e-cigarette use (OR 2.35) were the strongest behavioural correlates of FMD, although health factors such as depression diagnosis (OR 6.19) had larger odds ratios. These crude odds ratios are unweighted and use everyone who answered the item. Long sleep of 9\,h or more had a crude odds ratio close to 1 (1.03), because the excess at 10\,h or more is diluted by the larger group at 9\,h. A college degree was the only characteristic with lower odds (0.66). None of these contrasts adjusts for the other predictors, which the models in the next sections do.
+
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_sleep_curve_by_sex.png}
-\caption{FMD prevalence by hours of sleep is shown for men and women with Wilson 95\% CIs, while the bars give the respondents at each level and the green band marks the recommended 7 to 9\,h~\cite{hirshkowitz2015}.}
+\caption{FMD prevalence by hours of sleep is shown for men and women with Wilson 95\% CIs, with the respondents at each level under the axis and the green band marking the recommended 7 to 9\,h~\cite{hirshkowitz2015}.}
 \label{fig:sleep}
 \end{figure}
 
+FMD prevalence followed a U-shape over sleep hours in both sexes (Fig.~\ref{fig:sleep}). It was lowest at 8\,h, at 10.5\% in men and 16.2\% in women, and rose to 47.3\% and 53.6\% at 4\,h or less. At 10\,h or more it rose again, to 20.7\% and 31.0\%. Women had a higher prevalence than men at every level, but the two curves had the same shape. The rise towards short sleep was steeper than the rise towards long sleep.
+
 \subsection{Model Performance}
-In cross-validation the four models reached ROC-AUC values from 0.817 to 0.823, and RF fitted the training data most closely, with a training ROC-AUC 0.061 above its cross-validated value. On the test set LightGBM reached a ROC-AUC of 0.823 (95\% CI 0.812 to 0.832) and a PR-AUC of 0.578, about 2.9 times the prevalence, and at the Youden threshold it detected 73.8\% of FMD cases at 75.6\% specificity (Fig.~\ref{fig:perf}a). The gain over LR was 0.0030 for LightGBM, 0.0027 for XGBoost and 0.0016 for RF, and after the Holm correction only the LightGBM gain stayed significant ($p=0.048$, XGBoost $p=0.056$, Fig.~\ref{fig:perf}b). Before calibration all four models overestimated risk, as expected with class weights, and Platt scaling fitted on the training folds brought their curves close to the diagonal (Fig.~\ref{fig:perf}c). After calibration the Brier scores ranged from 0.119 to 0.121, well below the value of 0.161 for a model that always predicts the prevalence, with calibration slopes of 1.005 to 1.010 and calibration-in-the-large of 0.006 or less. Across 20 repeated splits, LightGBM again had the highest ROC-AUC in every split, by about 0.005 on average over LR (Table~\ref{tab:sens}). We therefore keep LightGBM as the most suitable model for explanation, since it combines the highest ROC-AUC and PR-AUC with good calibration and handles missing values without imputation.
+RF fitted the training data most closely, with a training ROC-AUC 0.061 above its cross-validated value. On the test set LightGBM reached a ROC-AUC of 0.823 (95\% CI 0.812 to 0.832) and a PR-AUC of 0.578, about 2.9 times the prevalence, and at the Youden threshold it detected 73.8\% of FMD cases at 75.6\% specificity (Fig.~\ref{fig:perf}a). The gain over LR was 0.0030 for LightGBM, 0.0027 for XGBoost and 0.0016 for RF, and after the Holm correction only the LightGBM gain stayed significant, and narrowly so ($p=0.048$, against 0.056 for XGBoost and 0.318 for RF, Fig.~\ref{fig:perf}b). Resampling sampling units within strata or whole states gave Holm-adjusted $p$-values of 0.042 and 0.048. Across 20 repeated splits, LightGBM again had the highest ROC-AUC in every split, with a mean gain of 0.005 over LR (range 0.004 to 0.008), so the gain of 0.003 on the main split is smaller than in any repeat (Table~\ref{tab:sens}).
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_test_performance.png}
-\caption{Test-set performance of the four models is shown as each metric per model with Brier after Platt scaling (a), the ROC-AUC gain over LR with paired-bootstrap 95\% CIs and Holm-adjusted $p$-values (b), and calibration curves in ten groups of predicted risk before and after Platt scaling (c).}
+\caption{Test-set results are shown as the metrics of each model with the best value in bold (a), the ROC-AUC gain over LR with paired-bootstrap 95\% CIs and Holm-adjusted $p$ (b), and calibration curves before and after Platt scaling (c).}
 \label{fig:perf}
 \end{figure}
 
-\subsection{Importance of Sleep and Other Predictors}
-SHAP ranked depression diagnosis first (19.1\%), followed by physically unhealthy days (10.5\%), difficulty concentrating (9.1\%) and sleep hours (8.8\%) (Fig.~\ref{fig:shap}a). Sleep was therefore the fourth predictor overall and the first behavioural one, more than three times ahead of e-cigarette use, fried potatoes, alcohol and fruit at 2.1 to 2.5\% each. Health status carried 39.8\% of the importance, but it also has the most predictors, and per predictor it carried 3.1\% against 2.0\% for functional difficulty, 1.9\% for diet, 1.8\% for lifestyle and 0.6\% for socioeconomic status (Fig.~\ref{fig:shap}b). Relative to 8\,h, the SHAP value of sleep rose step by step to 0.13 log-odds at 7\,h, 0.54 at 6\,h, 0.77 at 5\,h and 0.94 at 4\,h or less, while it stayed small at 9\,h and at 10\,h or more (Fig.~\ref{fig:shapsleep}). The adjusted LR showed the same gradient, with odds ratios against 8\,h from 1.18 at 7\,h to 2.83 at 4\,h or less, while the crude odds ratio of 2.39 for 10\,h or more fell to 1.24 after adjustment (Table~\ref{tab:sleep}). A spline for sleep hours fitted better than a linear term ($\chi^2=150.2$, 3 df, $p<0.001$), so the association is clearly non-linear. The SHAP and odds-ratio scales differ, but both place the turning point at 8\,h and both show a much larger step from 6 to 5\,h than from 9 to 10\,h or more.
+Before calibration all four models overestimated risk, as expected with class weights, and Platt scaling fitted on the training folds brought their curves close to the diagonal (Fig.~\ref{fig:perf}c). After calibration the Brier scores ranged from 0.119 to 0.121, well below the value of 0.161 for a model that always predicts the prevalence, with calibration slopes of 1.005 to 1.010 and calibration-in-the-large of 0.006 or less. LightGBM and XGBoost tied on PR-AUC (0.578) and on calibrated Brier score (0.119), and LR had the highest specificity and precision at its own threshold, so no model was best on every metric. We chose LightGBM for explanation because it had the highest cross-validated ROC-AUC (Table~\ref{tab:hyper}). The test set agreed, with the highest ROC-AUC and a PR-AUC equal to that of XGBoost.
+
+\subsection{Importance of Sleep and Other Predictors}\label{sec:shap}
+SHAP ranked depression diagnosis first (19.1\%), followed by physically unhealthy days (10.5\%), difficulty concentrating (9.1\%) and sleep hours (8.8\%) (Fig.~\ref{fig:shap}a). Sleep was therefore the fourth predictor overall, level with poorer general health at the displayed 8.8\%, and the first behavioural one, more than three times ahead of e-cigarette use, fried potatoes, alcohol and fruit at 2.1 to 2.5\% each. Health status carried 39.8\% of the importance, but it also has the most predictors, and per predictor it carried 3.1\% against 2.0\% for functional difficulty, 1.9\% for diet, 1.8\% for lifestyle and 0.6\% for socioeconomic status (Fig.~\ref{fig:shap}b). The three leading predictors all lie close to the outcome, which is why Section~\ref{sec:robust} removes two of them. Moving BMI to the health domain left the order of the domains unchanged, and when smoking, alcohol and diet were scored as groups, sleep (8.8\%) still led diet (3.8\%), e-cigarette use (2.5\%) and alcohol (2.3\%).
 
 \begin{figure}[!htb]
 \centering
@@ -211,84 +219,89 @@ SHAP ranked depression diagnosis first (19.1\%), followed by physically unhealth
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\textwidth]{figures/fig6_sleep_shap_vs8h.png}
-\caption{Each bar gives the mean SHAP value of sleep hours in one sleep category relative to 8\,h, in log-odds, for LightGBM on the test set, and the numbers under each category give the test respondents in it.}
+\caption{Sleep hours are related to FMD relative to 8\,h by the mean SHAP value of LightGBM on the test set, with the range over 20 repeated splits (a), and by adjusted odds ratios with 95\% CIs on a log scale, with and without the two proximal predictors (b).}
 \label{fig:shapsleep}
 \end{figure}
 
+Relative to 8\,h, the SHAP value of sleep rose step by step to 0.13 log-odds at 7\,h, 0.54 at 6\,h, 0.77 at 5\,h and 0.94 at 4\,h or less, while it stayed small at 9\,h and at 10\,h or more (Fig.~\ref{fig:shapsleep}a). Across the 20 repeated splits they varied little, from 0.88 to 1.01 at 4\,h or less. The adjusted LR showed the same gradient, with odds ratios against 8\,h from 1.18 at 7\,h to 2.83 at 4\,h or less, while the crude odds ratio of 2.39 for 10\,h or more fell to 1.24 after adjustment (Table~\ref{tab:sleep}, Fig.~\ref{fig:shapsleep}b). A spline for sleep hours fitted better than a linear term ($\chi^2=150.2$, 3 df, $p<0.001$), so the association is clearly non-linear. The SHAP and odds-ratio scales differ, but both place the turning point at 8\,h. The SHAP profile rises by 0.23 from 6 to 5\,h and by 0.09 from 9 to 10\,h or more, whereas the adjusted odds ratios give similar steps on the log scale (0.22 and 0.19).
+
 \begin{table}[!htb]
 \centering
-\caption{Sleep hours are related to FMD relative to 8\,h by crude and adjusted odds ratios from LR in the \num{54814} respondents who reported sleep, with the other 57 predictors as covariates, and by the mean SHAP value of LightGBM on the test set.}
+\caption{Sleep hours are related to FMD relative to 8\,h by crude and adjusted odds ratios from LR in the \num{54814} respondents who reported sleep. The adjusted model includes the other 57 predictors, with missing values imputed by the median or most frequent value plus a missing indicator, and the last column leaves out depression diagnosis and difficulty concentrating.}
 \label{tab:sleep}
 \setlength{\tabcolsep}{2pt}
 \scriptsize
 \begin{tabular}{clrccc}
 \toprule
-No. & Sleep & $n$ & Crude OR (95\% CI) & Adjusted OR (95\% CI) & SHAP vs 8\,h (95\% CI) \\
+No. & Sleep & $n$ & Crude OR (95\% CI) & Adjusted OR (95\% CI) & \shortstack{Adjusted OR without\\proximal predictors} \\
 \midrule
-1 & 4\,h or less & \num{1633} & 6.50 (5.84 to 7.24) & 2.83 (2.48 to 3.23) & 0.94 (0.93 to 0.95) \\
-2 & 5\,h & \num{3795} & 3.85 (3.56 to 4.17) & 2.17 (1.98 to 2.39) & 0.77 (0.76 to 0.77) \\
-3 & 6\,h & \num{12016} & 2.30 (2.16 to 2.44) & 1.75 (1.63 to 1.88) & 0.54 (0.54 to 0.54) \\
-4 & 7\,h & \num{16989} & 1.25 (1.18 to 1.33) & 1.18 (1.10 to 1.26) & 0.13 (0.12 to 0.13) \\
-5 & 8\,h (reference) & \num{16170} & 1 & 1 & 0 \\
-6 & 9\,h & \num{2580} & 1.32 (1.18 to 1.48) & 1.03 (0.91 to 1.17) & 0.02 (0.02 to 0.02) \\
-7 & 10\,h or more & \num{1631} & 2.39 (2.12 to 2.69) & 1.24 (1.07 to 1.43) & 0.11 (0.11 to 0.12) \\
+1 & 4\,h or less & \num{1633} & 6.50 (5.84 to 7.24) & 2.83 (2.48 to 3.23) & 3.31 (2.92 to 3.75) \\
+2 & 5\,h & \num{3795} & 3.85 (3.56 to 4.17) & 2.17 (1.98 to 2.39) & 2.46 (2.24 to 2.69) \\
+3 & 6\,h & \num{12016} & 2.30 (2.16 to 2.44) & 1.75 (1.63 to 1.88) & 1.86 (1.74 to 1.99) \\
+4 & 7\,h & \num{16989} & 1.25 (1.18 to 1.33) & 1.18 (1.10 to 1.26) & 1.21 (1.14 to 1.30) \\
+5 & 8\,h (reference) & \num{16170} & 1 & 1 & 1 \\
+6 & 9\,h & \num{2580} & 1.32 (1.18 to 1.48) & 1.03 (0.91 to 1.17) & 1.16 (1.02 to 1.31) \\
+7 & 10\,h or more & \num{1631} & 2.39 (2.12 to 2.69) & 1.24 (1.07 to 1.43) & 1.44 (1.25 to 1.65) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Robustness of the Ranking}
-Removing depression diagnosis lowered the ROC-AUC to 0.806, and removing difficulty concentrating as well lowered it to 0.791, while survey weights and separate models for men and women changed it little (Table~\ref{tab:sens}). Sleep stayed the first behavioural predictor in all seven scenarios, and its overall rank was fourth in the full model, third in S2 and in the model for men (S4), fifth in the model for women (S5), and first in S6 and S7, where the health domains were removed. In S0 to S5 its share of importance stayed between 7.9 and 10.1\%, while no other behaviour reached 5\%. Permutation importance, which does not depend on SHAP, placed sleep fifth overall and again first among behaviours, ahead of alcohol and e-cigarette use. Removing sleep from the model lowered the ROC-AUC by 0.0047 (95\% CI 0.0022 to 0.0070) and removing the whole lifestyle domain lowered it by 0.0074 (0.0043 to 0.0105), whereas removing e-cigarette use or the diet domain did not lower it significantly. Across the 20 repeated splits, sleep ranked third to fifth overall and first among behaviours in every split, with a share of 8.3 to 9.1\%. A LightGBM trained on BRFSS 2024 reached a ROC-AUC of 0.818 (0.814 to 0.822) on all of BRFSS 2025, the same as a model with the same 53 predictors trained on 2025, although this check cannot rank sleep because the 2024 survey did not ask about it.
+Adding the domains one at a time showed where the excess of long sleep went. Without depression diagnosis and difficulty concentrating, the odds ratio for 10\,h or more fell from 2.39 crude to 1.44 (1.25 to 1.65), and the largest single drop came with the health status domain, from 1.90 to 1.58. Adding the two proximal predictors then brought it to 1.24. The odds ratio for 4\,h or less fell from 6.50 to 3.31 before the proximal predictors and to 2.83 after them, so most of the short-sleep gradient remained at every step. Long sleep thus goes together with poor health, whereas short sleep keeps an association of its own.
+
+\subsection{Robustness of the Ranking}\label{sec:robust}
+Removing depression diagnosis lowered the ROC-AUC to 0.806, and removing difficulty concentrating as well lowered it to 0.791, while survey weights and separate models for men and women changed it little (Table~\ref{tab:sens}). Sleep stayed the first behavioural predictor in all seven scenarios and ranked between first and fifth overall. In S0 to S5 its share of importance stayed between 7.9 and 10.1\%, while the next behaviour reached at most 4.0\%, and in S6 and S7 the share of sleep rose to 14.2 and 17.3\% because the predictors that compete with it were removed. The next behaviour itself changed between scenarios, from e-cigarette use to alcohol or fried potatoes, and the share of e-cigarette use rose from 2.5 to 4.0\% when the two proximal predictors were removed, so part of its signal overlaps with them. Sleep also led the behaviours at ages 18 to 24 and 25 to 34, among respondents never diagnosed with depression, with FMD defined at 7 or more days and with mentally unhealthy days modelled as a count.
 
 \begin{table}[!htb]
 \centering
-\caption{Sensitivity and robustness checks were run with LightGBM on the test set, and sleep rank is given among all and among behavioural predictors.}
+\caption{Each row refits LightGBM under one change, and the last columns give the share of sleep, the share of the next behaviour and the rank of sleep among all and among behavioural predictors. Intervals are bootstrap 95\% CIs, row 14 gives the mean and range over 20 splits, rows 15 and 16 train on an earlier year and test on all \num{59634} young adults of 2025, against 0.818 and 0.823 for the same predictors trained on 2025, n.c.\ marks a value not computed and n.a.\ one that does not apply.}
 \label{tab:sens}
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.2pt}
 \scriptsize
-\begin{tabular}{cp{5.2cm}ccc}
+\begin{tabular}{cL{3.35cm}cccc}
 \toprule
-No. & Check & ROC-AUC (95\% CI) & PR-AUC & Sleep rank \\
+No. & Check & ROC-AUC (95\% CI) & Sleep (\%) & Next behaviour (\%) & \shortstack{Sleep\\rank} \\
 \midrule
-1 & S0 Full model, 58 predictors & 0.823 (0.812 to 0.832) & 0.578 & 4 / 1 \\
-2 & S1 Without depression diagnosis & 0.806 (0.795 to 0.815) & 0.556 & 4 / 1 \\
-3 & S2 Also without difficulty concentrating & 0.791 (0.780 to 0.801) & 0.533 & 3 / 1 \\
-4 & S3 Survey-weighted & 0.823 (0.803 to 0.841) & 0.588 & 4 / 1 \\
-5 & S4 Men & 0.816 (0.801 to 0.830) & 0.521 & 3 / 1 \\
-6 & S5 Women & 0.819 (0.806 to 0.832) & 0.616 & 5 / 1 \\
-7 & S6 Without health status and functional domains & 0.739 (0.726 to 0.749) & 0.444 & 1 / 1 \\
-8 & S7 Demographic, socioeconomic and behavioural only & 0.718 (0.705 to 0.729) & 0.410 & 1 / 1 \\
-9 & Sleep coded in five ordered groups & 0.822 & & 4 / 1 \\
-10 & Permutation importance instead of SHAP & & & 5 / 1 \\
-11 & 20 repeated 80/20 splits, mean (range) & 0.823 (0.817 to 0.829) & & 3 to 5 / 1 \\
-12 & Trained on BRFSS 2024, tested on all of 2025, 53 predictors & 0.818 (0.814 to 0.822) & 0.569 & not asked \\
+1 & S0 Full model & 0.823 (0.812 to 0.832) & 8.8 & Vaping 2.5 & 4 / 1 \\
+2 & S1 Without depression diagnosis & 0.806 (0.795 to 0.815) & 9.0 & Vaping 3.4 & 4 / 1 \\
+3 & S2 Also without concentrating & 0.791 (0.780 to 0.801) & 10.0 & Vaping 4.0 & 3 / 1 \\
+4 & S3 Survey-weighted & 0.823 (0.803 to 0.841) & 7.9 & Alcohol 3.0 & 4 / 1 \\
+5 & S4 Men & 0.816 (0.801 to 0.830) & 10.1 & Alcohol 3.2 & 3 / 1 \\
+6 & S5 Women & 0.819 (0.806 to 0.832) & 8.0 & Fries 3.0 & 5 / 1 \\
+7 & S6 No health or functional domains & 0.739 (0.726 to 0.749) & 14.2 & Vaping 5.5 & 1 / 1 \\
+8 & S7 Demographic, social, behavioural & 0.718 (0.705 to 0.729) & 17.3 & Vaping 6.6 & 1 / 1 \\
+9 & Aged 18 to 24 & 0.811 & 7.4 & Fries 4.3 & 5 / 1 \\
+10 & Aged 25 to 34 & 0.829 & 9.1 & Alcohol 2.3 & 4 / 1 \\
+11 & Never diagnosed depression & 0.765 & 10.4 & Alcohol 3.4 & 2 / 1 \\
+12 & FMD at 7 or more days & 0.805 & 6.5 & Alcohol 3.3 & 5 / 1 \\
+13 & Days as a count ($R^2=0.33$) & n.a. & 7.5 & Alcohol 3.0 & 4 / 1 \\
+14 & 20 splits (LR 0.818) & 0.823 (0.817 to 0.829) & 8.3 to 9.1 & n.c. & 3 to 5 / 1 \\
+15 & 2024 to 2025, 53 predictors & 0.818 (0.814 to 0.822) & n.a. & n.a. & not asked \\
+16 & 2022 to 2025, 54 predictors & 0.822 (0.817 to 0.826) & 8.6 & n.c. & 4 / 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Other models and methods gave the same answer. SHAP of LR, RF and XGBoost and permutation importance of LightGBM and LR all placed sleep fifth overall and first among behaviours, and the rankings of the other models correlated with that of LightGBM at a Spearman $\rho$ of 0.88 to 0.99, while only the size of the standardised LR coefficients ranked sleep lower (14th), because a single linear term cannot represent a U-shaped relation. Survey-weighted SHAP shares and sleep coded in five ordered groups also left sleep first among behaviours. Removing sleep from the model lowered the ROC-AUC by 0.0047 (95\% CI 0.0022 to 0.0070) and removing the whole lifestyle domain lowered it by 0.0074 (0.0043 to 0.0105), whereas removing e-cigarette use or the diet domain did not lower it significantly. A LightGBM trained on BRFSS 2024 reached a ROC-AUC of 0.818 on the young adults of 2025, the same as a 2025-trained model with its 53 predictors, but it cannot rank sleep because the 2024 survey did not ask about it. A model trained on BRFSS 2022, which did, reached 0.822 and again ranked sleep fourth overall and first among behaviours.
 
 %=====================================================================
 \section{Discussion}\label{sec:discussion}
 %=====================================================================
 
-Across four models and seven sensitivity scenarios, sleep hours was the behavioural predictor that contributed most to the predicted risk of FMD among U.S.\ young adults. The four models lay within 0.003 ROC-AUC of each other, in line with reviews that find little gain of ML over LR on tabular health data~\cite{christodoulou2019,muhammad2026}. The value of the ML model here therefore lies in the ranking it provides rather than in its accuracy. Sleep carried more than three times the importance of any other lifestyle or dietary factor, and its association was graded, with the lowest predicted risk at 8\,h and a step up at every hour below. The adjusted odds ratios refine the familiar U-shape~\cite{liu2013,liu2018,zhai2015}, because the excess risk of long sleep became much smaller after adjustment while the short-sleep gradient remained, perhaps because long sleep in young adults often goes with poor health or depression that the model already captures.
+Across four models and the 15 checks of Table~\ref{tab:sens} that include sleep, sleep hours was the behavioural predictor that contributed most to the predicted risk of FMD among U.S.\ young adults. The four models lay within 0.003 ROC-AUC of each other, in line with a systematic review~\cite{christodoulou2019} and a Tennessee BRFSS study~\cite{muhammad2026} that found little gain of ML over LR, so the boosted model served mainly to rank many correlated predictors at once. The quantitative and design-based views we compared agreed that sleep leads the behaviours, and only the standardised LR coefficients disagreed, which reflects the U-shaped form of the association. The next behaviour changed between checks, so only the leading position of sleep is supported across views. The adjusted odds ratios also refine the familiar U-shape~\cite{liu2013,liu2018,zhai2015}, because most of the long-sleep excess went with health status and the proximal predictors while the short-sleep gradient remained. For programmes that reach young adults, such as student health services, a single question on hours of sleep thus points to the behaviour that relates most strongly to FMD among those measured, well ahead of vaping, alcohol and diet, and LR, with almost the same accuracy, can serve as the transparent tool.
 
-For student health and workplace wellbeing programmes, a single question on hours of sleep identifies a behaviour that stands apart from vaping, alcohol and diet in how strongly it relates to FMD. The relation is graded, with the lowest predicted risk at 8\,h and a step up at every hour below. The model is not meant to replace a screening instrument, since LR reaches almost the same accuracy and can serve as the transparent tool. Because the data are cross-sectional, a programme should treat poor sleep as a marker to ask about and as a candidate target, and not as a proven cause of distress. A cautious next step is to pair a sleep question with a short distress screen in the same visit and to evaluate whether changes in sleep predict later changes in distress.
-
-The ranking does not rest on a single modelling choice, a single explanation method or a single split of the data. Sleep stayed first among behaviours without depression diagnosis, without difficulty concentrating, with survey weights and in each sex, which lowers the chance that it is an artefact of a predictor close to the outcome. Permutation importance and the loss of ROC-AUC when sleep was removed gave the same order without relying on SHAP. Across 20 repeated splits, sleep stayed first among behaviours every time, so the ranking does not depend on one random partition of the data. These checks support the stability of the ranking within BRFSS, although they cannot show that it holds in other populations.
-
-Several threats to validity concern the design of the survey, its measures and the explanation method. Because BRFSS is cross-sectional, neither the odds ratios nor the SHAP values are causal, and the association can also run in the opposite direction, since poor mental health can itself shorten or disturb sleep. All measures are self-reported, and sleep is captured by a single question without information on quality or timing. SHAP attributions are split among correlated predictors such as depression diagnosis, difficulty concentrating and general health, which is why we also report domain shares. A model trained on BRFSS 2024 kept its accuracy on 2025, but the 2024 survey did not ask about sleep, so the stability of the sleep ranking over time remains untested. The next steps are an external validation in another national survey and a longitudinal study that tests whether a change in sleep precedes a change in distress.
+Because BRFSS is cross-sectional, neither the odds ratios nor the SHAP values are causal, and poor mental health can itself shorten or disturb sleep, so poor sleep should be treated as a marker to ask about rather than a proven cause, until longitudinal data separate the two directions. All measures are self-reported and sleep is a single question without quality or timing, so a content analysis of the BRFSS sleep and mental-health items would help to judge what it measures. SHAP divides importance among correlated items, which favours sleep over behaviours split into several items, but scoring smoking, alcohol and diet as groups left the order unchanged. Physically unhealthy days may share a reporting style with the outcome, which a refit without this item could check. Resampling by sampling unit and by state gave almost the same Holm-adjusted $p$-values as the main intervals, which treat respondents as independent, and validation in another national survey is still needed.
 
 %=====================================================================
 \section{Conclusion}\label{sec:conclusion}
 %=====================================================================
 
-In U.S.\ adults aged 18 to 34, boosted trees and logistic regression identified frequent mental distress with almost the same accuracy, so the gain from machine learning lay in the explanation rather than in the prediction. That explanation was stable, since sleep hours was the leading behavioural factor in the model, ahead of vaping, alcohol and diet, in every sensitivity check we ran. Predicted risk was lowest at about 8 hours and rose with every hour of shorter sleep, while the excess risk of long sleep became much smaller after adjustment. These findings describe associations in cross-sectional data and do not show that improving sleep reduces distress. Services for young adults should therefore ask about sleep hours alongside a short distress screen and record both over time, so that the effect of sleep on distress can be tested directly.
+In U.S.\ adults aged 18 to 34, boosted trees and logistic regression identified frequent mental distress with almost the same accuracy, so the boosted model mainly served to rank predictors jointly, and the adjusted odds ratios of the logistic model support the same sleep gradient. That ranking was stable, since sleep hours was the leading behavioural factor, ahead of vaping, alcohol and diet, in every sensitivity check that includes sleep. Predicted risk was lowest at about 8 hours and rose with every hour of shorter sleep, while the excess risk of long sleep became much smaller after adjustment. These associations come from cross-sectional data and do not show that improving sleep reduces distress. Services for young adults should therefore record sleep hours alongside a short distress screen, so that this effect can be tested directly.
 
 \section*{Acknowledgments}
-The authors thank FPT University, Ho Chi Minh City, Vietnam, for funding and supporting this research, and the CDC and the state health departments for making the BRFSS data publicly available. We used Claude, developed by Anthropic, to help write the analysis and plotting code and to draft, edit and format this manuscript. All figures are charts drawn directly from the data in code. Every number in the text and tables was checked against the outputs of the analysis notebooks, and the authors take full responsibility for the content.
+This research is supported by PKTmode LAB, FPT University HCM City. The authors thank the CDC and the state health departments for making the BRFSS data publicly available. We used Claude, developed by Anthropic, to help write the analysis and plotting code and to draft, edit and format this manuscript. Every number was checked against the notebook outputs, and the authors take full responsibility for the content.
 
 \section*{Data and Code Availability}
-The BRFSS 2025 data file (LLCP2025XPT.zip) is publicly available from the CDC at \url{https://www.cdc.gov/brfss/annual_data/annual_2025.html}~\cite{cdc2025brfss}. The analysis notebooks, which reproduce every table and figure from that file, are available at \url{https://drive.google.com/drive/folders/1OVoNQ4craTZQj9jaZAfJGBSMv2btKkFX}.
+The BRFSS 2025 file is public at the CDC~\cite{cdc2025brfss}, and the notebooks that reproduce every table and figure from it are at \url{https://github.com/C-A-R-T/TAIMMA2027-FMD-sleep}.
 
 \section*{Disclosure of Interests}
 The authors have no competing interests to declare that are relevant to the content of this article.

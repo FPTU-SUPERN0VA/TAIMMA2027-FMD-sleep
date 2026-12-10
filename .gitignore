@@ -4,12 +4,14 @@
 # Everything below is rebuilt by running the code, so it is not stored in the repo
 BRFSS_2025/*
 BRFSS_2024/*
+BRFSS_2022/*
 data/*
 models/*
 figures/*
 paper/figures/*
 !BRFSS_2025/.gitkeep
 !BRFSS_2024/.gitkeep
+!BRFSS_2022/.gitkeep
 !data/.gitkeep
 !models/.gitkeep
 !figures/.gitkeep
