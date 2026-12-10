@@ -12,8 +12,9 @@ ORD = ["income", "checkup_recency", "general_health", "education", "age_group", 
 
 
 def feature_groups(feats):
-    """Return (continuous, ordinal, binary) column lists."""
-    return CONT, ORD, [c for c in feats if c not in CONT + ORD]
+    """Return (continuous, ordinal, binary) column lists, restricted to `feats`."""
+    return ([c for c in CONT if c in feats], [c for c in ORD if c in feats],
+            [c for c in feats if c not in CONT + ORD])
 
 
 def make_prep(feats, scale=True):
