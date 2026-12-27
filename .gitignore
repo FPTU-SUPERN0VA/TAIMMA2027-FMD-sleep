@@ -9,6 +9,7 @@ data/*
 models/*
 figures/*
 paper/figures/*
+supplementary/*
 !BRFSS_2025/.gitkeep
 !BRFSS_2024/.gitkeep
 !BRFSS_2022/.gitkeep
@@ -16,6 +17,7 @@ paper/figures/*
 !models/.gitkeep
 !figures/.gitkeep
 !paper/figures/.gitkeep
+!supplementary/.gitkeep
 
 # LaTeX build files and the compiled PDF
 paper/*.aux
